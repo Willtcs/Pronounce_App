@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>多語發音對比練習 (iOS 直接手勢啟動版)</title>
+  <title>多語發音對比教練 (iOS 零斷線穩定版)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
@@ -40,19 +40,11 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    #inputText {
-      min-height: 60px;
+    #inputText, #dictationInput {
+      min-height: 58px;
       max-height: 150px;
       overflow-y: auto;
       transition: height 0.12s ease;
-    }
-    @keyframes pulseRing {
-      0% { transform: scale(0.95); opacity: 0.75; }
-      70% { transform: scale(1.2); opacity: 0; }
-      100% { transform: scale(1.2); opacity: 0; }
-    }
-    .recording-ring {
-      animation: pulseRing 1.4s infinite ease-out;
     }
     @keyframes goldPulseLight {
       0%, 100% {
@@ -77,12 +69,12 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- 頂部標題與環境標籤 -->
+    <!-- 頂部標題與練習次數 -->
     <header class="flex items-center justify-between pt-2 pb-3">
       <div>
         <h1 class="text-lg font-black tracking-tight text-slate-900 flex items-center gap-2">
           <span>🎙️ 發音對比教練</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">iOS 手勢直連版</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">iOS 零斷線版</span>
         </h1>
         <p class="text-xs text-slate-500 mt-0.5">輸入文字 → 綠色即時語音 → 紅字糾音 → 100% 亮黃通關</p>
       </div>
@@ -94,16 +86,16 @@
     <!-- 7 種語言與口音切換列 -->
     <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2.5" id="langBar"></div>
 
-    <!-- 辨識引擎即時狀態列 -->
+    <!-- 狀態提示列 -->
     <div class="mb-3 px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-2 min-w-0">
         <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
-        <span id="engineStatus" class="text-slate-700 truncate font-medium">引擎就緒：請確認文字後按錄音</span>
+        <span id="engineStatus" class="text-slate-700 truncate font-medium">請先確認練習句子</span>
       </div>
-      <span id="recBadgeText" class="text-[11px] font-bold text-slate-400 shrink-0">待機</span>
+      <span id="recBadgeText" class="text-[11px] font-bold text-slate-400 shrink-0">就緒</span>
     </div>
 
-    <!-- 1. 文字輸入框與「清除 / 確認」按鈕 -->
+    <!-- 1. 步驟 1：目標句子輸入區 -->
     <section class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
       <div class="flex items-center justify-between mb-2">
         <div class="flex items-center gap-2">
@@ -138,8 +130,9 @@
       </div>
     </section>
 
-    <!-- 2. 確認後顯示的練習區 -->
+    <!-- 2. 練習對比區 -->
     <section id="practiceSection" class="hidden flex-1 flex flex-col mt-3.5 gap-3">
+      <!-- 目標發音對比卡片 -->
       <div id="targetCard" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm transition-all duration-300">
         <div class="flex items-center justify-between mb-2.5">
           <div class="flex items-center gap-2">
@@ -155,7 +148,7 @@
           </button>
         </div>
 
-        <div id="targetDisplay" class="min-h-[68px] max-h-[220px] overflow-y-auto flex flex-wrap items-end gap-x-2 gap-y-3 text-xl font-bold leading-snug py-1"></div>
+        <div id="targetDisplay" class="min-h-[64px] max-h-[210px] overflow-y-auto flex flex-wrap items-end gap-x-2 gap-y-3 text-xl font-bold leading-snug py-1"></div>
 
         <div id="perfectBanner" class="hidden mt-3 p-2.5 rounded-xl bg-yellow-50 border border-yellow-300 text-yellow-800 text-xs font-bold flex items-center justify-between">
           <span>🎉 100% 發音完全正確！所有文字已轉為亮黃色</span>
@@ -163,48 +156,50 @@
         </div>
       </div>
 
-      <!-- 即時綠色語音輸入顯示欄 -->
-      <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5">
+      <!-- 綠色即時語音輸入欄（支援 iPhone 鍵盤麥克風 + 網頁單次錄音） -->
+      <div class="bg-emerald-50/80 border-2 border-emerald-300 rounded-2xl p-3.5 shadow-sm">
         <div class="flex items-center justify-between mb-1.5">
           <span class="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
-            <span id="liveIndicator" class="w-2 h-2 rounded-full bg-slate-400"></span>
-            即時語音辨識內容（綠色顯示）
+            <span id="liveIndicator" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            步驟 2：即時語音辨識欄（綠色顯示）
           </span>
           <span id="langCodeTag" class="text-[11px] font-mono text-emerald-700 font-semibold">en-US</span>
         </div>
-        <div
-          id="liveSpeechBox"
-          class="min-h-[54px] max-h-[140px] overflow-y-auto text-base font-bold text-emerald-600 leading-relaxed break-words"
-        >
-          <span class="text-slate-400 font-normal text-sm">按下下方「開始錄音」後，說出的文字會即時以綠色顯示於此...</span>
+
+        <textarea
+          id="dictationInput"
+          rows="2"
+          placeholder="點此框並按 iPhone 鍵盤右下角 🎤 麥克風說話（即時變綠並自動對比）..."
+          class="w-full bg-white text-emerald-600 text-base font-bold rounded-xl p-3 border border-emerald-300 focus:border-emerald-500 resize-none leading-relaxed placeholder:text-slate-400 placeholder:font-normal placeholder:text-sm"
+        ></textarea>
+
+        <div class="flex items-center justify-between mt-2 text-[11px] text-emerald-800">
+          <span>💡 推薦使用 iPhone 鍵盤 🎤 聽寫，無限次重試不中斷</span>
+          <button
+            id="btnWebSpeechOnce"
+            type="button"
+            class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold active:scale-95 shrink-0"
+          >
+            🎤 網頁直錄
+          </button>
         </div>
       </div>
 
-      <!-- 錄音與循環控制按鈕區 -->
-      <div class="mt-auto pt-2 flex flex-col gap-2.5">
-        <button
-          id="btnRecord"
-          type="button"
-          class="relative w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-black text-base shadow-md shadow-emerald-600/25 transition flex items-center justify-center gap-2.5"
-        >
-          <span id="recordPing" class="hidden absolute inset-0 rounded-2xl border-2 border-rose-500 recording-ring"></span>
-          <span id="recordIcon" class="text-xl">🎤</span>
-          <span id="recordLabel">開始錄音</span>
-        </button>
-
+      <!-- 循環再錄音按鈕 -->
+      <div class="mt-auto pt-1 flex flex-col gap-2">
         <button
           id="btnRetry"
           type="button"
-          class="hidden w-full py-3 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-slate-950 font-black text-sm shadow-sm border border-amber-500/40 transition flex items-center justify-center gap-2"
+          class="w-full py-3.5 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-slate-950 font-black text-base shadow-sm border border-amber-500/40 transition flex items-center justify-center gap-2"
         >
-          <span>🔄</span> 再錄音（保留錯誤提示並重新挑戰）
+          <span>🔄</span> 再錄音（清空語音欄並保留紅字提示）
         </button>
       </div>
     </section>
 
-    <!-- 底部輔助診斷與無麥克風測試列 -->
+    <!-- 底部測試列 -->
     <footer class="mt-4 pt-2.5 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-      <span>iOS 提示：講完請停頓 1 秒或按「完成並對比」</span>
+      <span>支援多語音標 / 拼音 / 注音自動標註</span>
       <div class="flex gap-2.5 font-medium">
         <button id="btnSimError" type="button" class="underline hover:text-rose-600">模擬錯誤</button>
         <button id="btnSimPerfect" type="button" class="underline hover:text-amber-600">模擬100%</button>
@@ -301,15 +296,15 @@
 
     let currentLang = LANGUAGES[2];
     let confirmedText = '';
-    let isRecording = false;
-    let recognition = null;
-    let finalTranscript = '';
-    let interimTranscript = '';
     let attemptCounter = 0;
+    let recognition = null;
+    let isRecording = false;
+    let countedCurrentRound = false;
 
     const langBar = document.getElementById('langBar');
     const sampleBtns = document.getElementById('sampleBtns');
     const inputText = document.getElementById('inputText');
+    const dictationInput = document.getElementById('dictationInput');
     const charCounter = document.getElementById('charCounter');
     const btnClear = document.getElementById('btnClear');
     const btnConfirm = document.getElementById('btnConfirm');
@@ -318,14 +313,9 @@
     const targetCard = document.getElementById('targetCard');
     const accuracyBadge = document.getElementById('accuracyBadge');
     const perfectBanner = document.getElementById('perfectBanner');
-    const liveSpeechBox = document.getElementById('liveSpeechBox');
-    const liveIndicator = document.getElementById('liveIndicator');
     const langCodeTag = document.getElementById('langCodeTag');
     const btnSpeakRef = document.getElementById('btnSpeakRef');
-    const btnRecord = document.getElementById('btnRecord');
-    const recordPing = document.getElementById('recordPing');
-    const recordIcon = document.getElementById('recordIcon');
-    const recordLabel = document.getElementById('recordLabel');
+    const btnWebSpeechOnce = document.getElementById('btnWebSpeechOnce');
     const btnRetry = document.getElementById('btnRetry');
     const roundBadge = document.getElementById('roundBadge');
     const attemptCount = document.getElementById('attemptCount');
@@ -333,35 +323,33 @@
     const engineStatus = document.getElementById('engineStatus');
     const recBadgeText = document.getElementById('recBadgeText');
 
-    function autoResizeInput() {
+    function autoResizeBox(el) {
+      el.style.height = 'auto';
+      const nextH = Math.max(58, Math.min(el.scrollHeight, 150));
+      el.style.height = `${nextH}px`;
+    }
+
+    function updateInputMeta() {
       const len = inputText.value.length;
       charCounter.textContent = `${len} 字`;
       charCounter.className = len >= 100
         ? 'text-[11px] font-mono text-amber-600 font-bold'
         : 'text-[11px] font-mono text-slate-400';
-
-      inputText.style.height = 'auto';
-      const maxH = 150;
-      const nextH = Math.max(60, Math.min(inputText.scrollHeight, maxH));
-      inputText.style.height = `${nextH}px`;
+      autoResizeBox(inputText);
     }
 
-    inputText.addEventListener('input', autoResizeInput);
+    inputText.addEventListener('input', updateInputMeta);
 
     function setStatus(text, type = 'idle') {
       engineStatus.textContent = text;
       statusDot.className = 'w-2.5 h-2.5 rounded-full shrink-0 ';
       if (type === 'recording') {
         statusDot.className += 'bg-emerald-500 animate-pulse';
-        recBadgeText.textContent = '收音中';
+        recBadgeText.textContent = '比對中';
         recBadgeText.className = 'text-[11px] font-bold text-emerald-600 shrink-0';
-      } else if (type === 'processing') {
-        statusDot.className += 'bg-amber-500 animate-bounce';
-        recBadgeText.textContent = '處理中';
-        recBadgeText.className = 'text-[11px] font-bold text-amber-600 shrink-0';
       } else if (type === 'error') {
         statusDot.className += 'bg-rose-500';
-        recBadgeText.textContent = '異常';
+        recBadgeText.textContent = '需修正';
         recBadgeText.className = 'text-[11px] font-bold text-rose-600 shrink-0';
       } else if (type === 'success') {
         statusDot.className += 'bg-yellow-500';
@@ -369,7 +357,7 @@
         recBadgeText.className = 'text-[11px] font-bold text-amber-600 shrink-0';
       } else {
         statusDot.className += 'bg-slate-400';
-        recBadgeText.textContent = '待機';
+        recBadgeText.textContent = '就緒';
         recBadgeText.className = 'text-[11px] font-bold text-slate-400 shrink-0';
       }
     }
@@ -403,21 +391,22 @@
       `).join('');
 
       langCodeTag.textContent = currentLang.code;
+      dictationInput.setAttribute('lang', currentLang.code);
     }
 
     window.selectLanguage = function(id) {
-      forceReleaseRecognition();
+      stopWebSpeech();
       currentLang = LANGUAGES.find(l => l.id === id) || LANGUAGES[0];
       renderLanguages();
       inputText.value = currentLang.samples[0];
-      autoResizeInput();
+      updateInputMeta();
       setStatus(`已切換至 ${currentLang.label} (${currentLang.code})`, 'idle');
     };
 
     window.useSample = function(idx) {
-      forceReleaseRecognition();
+      stopWebSpeech();
       inputText.value = currentLang.samples[idx];
-      autoResizeInput();
+      updateInputMeta();
       confirmText();
     };
 
@@ -437,6 +426,12 @@
       if (currentLang.dict && currentLang.dict[token]) return currentLang.dict[token];
       if (currentLang.type === 'word') return `[${token.toLowerCase().split('').join('·')}]`;
       return '發音有誤';
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
     }
 
     function renderTargetTokens(tokens, matchFlags = null) {
@@ -473,16 +468,12 @@
       }).join('');
     }
 
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
     btnClear.addEventListener('click', () => {
-      forceReleaseRecognition();
+      stopWebSpeech();
       inputText.value = '';
-      autoResizeInput();
+      dictationInput.value = '';
+      updateInputMeta();
+      autoResizeBox(dictationInput);
       confirmedText = '';
       practiceSection.classList.add('hidden');
       roundBadge.classList.add('hidden');
@@ -492,7 +483,7 @@
     });
 
     function confirmText() {
-      forceReleaseRecognition();
+      stopWebSpeech();
       const raw = inputText.value.trim();
       if (!raw) {
         setStatus('請先輸入要練習的文字！', 'error');
@@ -501,21 +492,22 @@
       }
       confirmedText = raw;
       attemptCounter = 0;
+      countedCurrentRound = false;
       roundBadge.classList.add('hidden');
-      btnRetry.classList.add('hidden');
       accuracyBadge.classList.add('hidden');
 
+      dictationInput.value = '';
+      autoResizeBox(dictationInput);
       renderTargetTokens(tokenize(confirmedText), null);
-      liveSpeechBox.innerHTML = '<span class="text-slate-400 font-normal text-sm">按下下方「開始錄音」後，說出的文字會即時以綠色顯示於此...</span>';
       practiceSection.classList.remove('hidden');
-      setStatus('文字已確認，請按「開始錄音」', 'idle');
+      setStatus('已確認！請點下方綠色框並按鍵盤 🎤 說話', 'idle');
+      dictationInput.focus();
     }
 
     btnConfirm.addEventListener('click', confirmText);
 
     btnSpeakRef.addEventListener('click', () => {
       if (!confirmedText) return;
-      forceReleaseRecognition();
       if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(confirmedText);
@@ -526,171 +518,109 @@
       setStatus(`正在朗讀標準發音 (${currentLang.code})...`, 'idle');
     });
 
-    function forceReleaseRecognition() {
-      isRecording = false;
-      if (recognition) {
-        const oldRec = recognition;
-        recognition = null;
-        oldRec.onstart = null;
-        oldRec.onresult = null;
-        oldRec.onerror = null;
-        oldRec.onend = null;
-        try { oldRec.abort(); } catch (e) {}
-      }
-      resetRecordButtonUI();
-    }
-
-    function resetRecordButtonUI() {
-      recordPing.classList.add('hidden');
-      recordIcon.textContent = '🎤';
-      recordLabel.textContent = '開始錄音';
-      btnRecord.className = 'relative w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-black text-base shadow-md shadow-emerald-600/25 transition flex items-center justify-center gap-2.5';
-      liveIndicator.className = 'w-2 h-2 rounded-full bg-slate-400';
-    }
-
-    // 必須在使用者點擊當下直接同步呼叫 rec.start()，確保 iOS Safari 手勢授權有效
-    function startSpeechDirect() {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        setStatus('此瀏覽器不支援語音辨識，請改用 iPhone Safari', 'error');
+    // 即時監聽 iPhone 鍵盤聽寫（或任何語音輸入）並立即對比
+    dictationInput.addEventListener('input', () => {
+      autoResizeBox(dictationInput);
+      const spoken = dictationInput.value.trim();
+      if (!spoken) {
+        accuracyBadge.classList.add('hidden');
+        renderTargetTokens(tokenize(confirmedText), null);
+        setStatus('請按鍵盤 🎤 開始說話...', 'idle');
         return;
       }
-
-      if (window.speechSynthesis) {
-        try { window.speechSynthesis.cancel(); } catch (e) {}
+      if (!countedCurrentRound) {
+        attemptCounter += 1;
+        attemptCount.textContent = attemptCounter;
+        roundBadge.classList.remove('hidden');
+        countedCurrentRound = true;
       }
+      evaluatePronunciation(spoken);
+    });
 
-      // 先清除舊實例，但不使用 setTimeout 延遲，避免脫離使用者點擊手勢
+    // 循環「再錄音」：清空綠色語音框、保留目標欄紅字音標提示並自動聚焦鍵盤
+    btnRetry.addEventListener('click', () => {
+      stopWebSpeech();
+      dictationInput.value = '';
+      autoResizeBox(dictationInput);
+      countedCurrentRound = false;
+      setStatus(`第 ${attemptCounter + 1} 次挑戰：請按鍵盤 🎤 麥克風重新朗讀`, 'recording');
+      dictationInput.focus();
+    });
+
+    function stopWebSpeech() {
+      isRecording = false;
+      btnWebSpeechOnce.textContent = '🎤 網頁直錄';
+      btnWebSpeechOnce.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold active:scale-95 shrink-0';
       if (recognition) {
-        const oldRec = recognition;
+        const old = recognition;
         recognition = null;
-        oldRec.onstart = null;
-        oldRec.onresult = null;
-        oldRec.onerror = null;
-        oldRec.onend = null;
-        try { oldRec.abort(); } catch (e) {}
+        try { old.abort(); } catch (e) {}
       }
+    }
 
-      finalTranscript = '';
-      interimTranscript = '';
+    // 備用網頁直錄（單次有效）
+    btnWebSpeechOnce.addEventListener('click', () => {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        setStatus('請直接使用 iPhone 鍵盤右下角 🎤 聽寫', 'error');
+        dictationInput.focus();
+        return;
+      }
+      if (isRecording) {
+        stopWebSpeech();
+        return;
+      }
+      dictationInput.value = '';
+      autoResizeBox(dictationInput);
+      countedCurrentRound = false;
 
       const rec = new SpeechRecognition();
       recognition = rec;
       rec.lang = currentLang.code;
       rec.continuous = false;
       rec.interimResults = true;
-      rec.maxAlternatives = 1;
 
       rec.onstart = () => {
-        if (recognition !== rec) return;
         isRecording = true;
-        attemptCounter += 1;
-        attemptCount.textContent = attemptCounter;
-        roundBadge.classList.remove('hidden');
-        btnRetry.classList.add('hidden');
-
-        recordPing.classList.remove('hidden');
-        recordIcon.textContent = '⏹️';
-        recordLabel.textContent = '講完請按此「完成並對比」';
-        btnRecord.className = 'relative w-full py-3.5 px-5 rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white font-black text-base shadow-md shadow-rose-600/25 transition flex items-center justify-center gap-2.5';
-
-        liveIndicator.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
-        liveSpeechBox.innerHTML = '<span class="text-emerald-600/70 italic text-sm">正在聆聽中，請大聲朗讀...</span>';
-        setStatus(`錄音中 (${currentLang.code})：請開始說話`, 'recording');
+        btnWebSpeechOnce.textContent = '⏹️ 停止';
+        btnWebSpeechOnce.className = 'px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold active:scale-95 shrink-0';
+        setStatus(`網頁收音中 (${currentLang.code})...`, 'recording');
       };
 
       rec.onresult = (event) => {
-        if (recognition !== rec) return;
-        let interim = '';
-        let finalStr = '';
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalStr += transcript;
-          } else {
-            interim += transcript;
-          }
+        let text = '';
+        for (let i = 0; i < event.results.length; i++) {
+          text += event.results[i][0].transcript;
         }
-        if (finalStr) finalTranscript += finalStr;
-        interimTranscript = interim;
-
-        const currentText = (finalTranscript + interimTranscript).trim();
-        if (currentText) {
-          liveSpeechBox.innerHTML = `<span class="text-emerald-600">${escapeHtml(currentText)}</span>`;
-          liveSpeechBox.scrollTop = liveSpeechBox.scrollHeight;
-          setStatus('已收到語音輸入，正在即時轉錄...', 'recording');
+        dictationInput.value = text;
+        autoResizeBox(dictationInput);
+        if (text.trim()) {
+          if (!countedCurrentRound) {
+            attemptCounter += 1;
+            attemptCount.textContent = attemptCounter;
+            roundBadge.classList.remove('hidden');
+            countedCurrentRound = true;
+          }
+          evaluatePronunciation(text.trim());
         }
       };
 
-      rec.onerror = (event) => {
-        if (recognition !== rec) return;
-        const errCode = event.error || 'unknown';
-        if (errCode === 'aborted') {
-          setStatus('iOS 語音通道已中斷，請再按一次「再錄音」或「開始錄音」', 'idle');
-          return;
-        }
-        const errorMap = {
-          'no-speech': '未偵測到語音（no-speech），請靠近麥克風或確認 iOS「啟用聽寫」已開',
-          'audio-capture': '無法擷取麥克風（audio-capture），請確認未被其他 App 佔用',
-          'not-allowed': '麥克風權限被拒絕（not-allowed），請到 Safari 設定開啟權限',
-          'service-not-allowed': '系統聽寫未啟用（service-not-allowed），請至 iOS 設定 > 鍵盤開啟「啟用聽寫」',
-          'network': '網路連線異常，無法連接語音辨識伺服器'
-        };
-        setStatus(errorMap[errCode] || `辨識錯誤：${errCode}`, 'error');
+      rec.onerror = () => {
+        stopWebSpeech();
+        setStatus('iOS 網頁通道中斷，請直接點綠色框用鍵盤 🎤 聽寫', 'error');
+        dictationInput.focus();
       };
 
       rec.onend = () => {
-        if (recognition !== rec) return;
-        isRecording = false;
-        recognition = null;
-        resetRecordButtonUI();
-
-        const spoken = (finalTranscript || interimTranscript).trim();
-        if (spoken) {
-          liveSpeechBox.innerHTML = `<span class="text-emerald-600">${escapeHtml(spoken)}</span>`;
-          evaluatePronunciation(spoken);
-        } else {
-          liveSpeechBox.innerHTML = '<span class="text-rose-600 text-sm">未收到語音文字，請確認 iOS「啟用聽寫」已開啟後按「再錄音」重試。</span>';
-          btnRetry.classList.remove('hidden');
-        }
+        stopWebSpeech();
       };
 
       try {
         rec.start();
-      } catch (err) {
-        isRecording = false;
-        recognition = null;
-        resetRecordButtonUI();
-        setStatus('啟動錄音失敗，請再按一次「開始錄音」', 'error');
-        btnRetry.classList.remove('hidden');
+      } catch (e) {
+        stopWebSpeech();
+        dictationInput.focus();
       }
-    }
-
-    function stopRecordingSafely() {
-      if (recognition && isRecording) {
-        setStatus('正在結算最後一段語音辨識...', 'processing');
-        try {
-          recognition.stop();
-        } catch (e) {}
-      }
-    }
-
-    btnRecord.addEventListener('click', () => {
-      if (!confirmedText) {
-        confirmText();
-        return;
-      }
-      if (isRecording) {
-        stopRecordingSafely();
-      } else {
-        startSpeechDirect();
-      }
-    });
-
-    btnRetry.addEventListener('click', () => {
-      if (!confirmedText) confirmText();
-      // 保留上一輪目標欄的紅字/準確率提示，直接啟動新錄音
-      startSpeechDirect();
     });
 
     function evaluatePronunciation(spokenText) {
@@ -734,7 +664,6 @@
       const accuracy = Math.round((correctCount / m) * 100);
 
       renderTargetTokens(targetTokens, matchFlags);
-      btnRetry.classList.remove('hidden');
 
       if (accuracy === 100) {
         setStatus('🎉 100% 發音完全正確！全部文字已轉為亮黃色', 'success');
@@ -742,7 +671,7 @@
         accuracyBadge.className = 'text-xs font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300';
         accuracyBadge.textContent = `準確率 ${accuracy}%`;
         accuracyBadge.classList.remove('hidden');
-        setStatus(`發現 ${m - correctCount} 處發音錯誤（紅色標示），請按「再錄音」繼續練習`, 'error');
+        setStatus(`發現 ${m - correctCount} 處發音差異（紅色標示），可按「再錄音」繼續`, 'error');
       }
     }
 
@@ -753,25 +682,29 @@
       const simulated = tokens.length > 1
         ? tokens.slice(0, tokens.length - 1).join(currentLang.type === 'word' ? ' ' : '')
         : 'wrong';
+      dictationInput.value = simulated;
+      autoResizeBox(dictationInput);
       attemptCounter += 1;
       attemptCount.textContent = attemptCounter;
       roundBadge.classList.remove('hidden');
-      liveSpeechBox.innerHTML = `<span class="text-emerald-600">${escapeHtml(simulated)}</span>`;
+      countedCurrentRound = true;
       evaluatePronunciation(simulated);
     });
 
     document.getElementById('btnSimPerfect').addEventListener('click', () => {
       if (!confirmedText) confirmText();
+      dictationInput.value = confirmedText;
+      autoResizeBox(dictationInput);
       attemptCounter += 1;
       attemptCount.textContent = attemptCounter;
       roundBadge.classList.remove('hidden');
-      liveSpeechBox.innerHTML = `<span class="text-emerald-600">${escapeHtml(confirmedText)}</span>`;
+      countedCurrentRound = true;
       evaluatePronunciation(confirmedText);
     });
 
     renderLanguages();
     inputText.value = currentLang.samples[0];
-    autoResizeInput();
+    updateInputMeta();
   </script>
 </body>
 </html>
