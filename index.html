@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>多語發音對比練習 (iOS 全新實例再錄音版)</title>
+  <title>多語發音對比練習 (iOS 直接手勢啟動版)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
@@ -82,7 +82,7 @@
       <div>
         <h1 class="text-lg font-black tracking-tight text-slate-900 flex items-center gap-2">
           <span>🎙️ 發音對比教練</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">iOS 全新通道版</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">iOS 手勢直連版</span>
         </h1>
         <p class="text-xs text-slate-500 mt-0.5">輸入文字 → 綠色即時語音 → 紅字糾音 → 100% 亮黃通關</p>
       </div>
@@ -213,8 +213,6 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'pronounce_trainer_ios_state_v1';
-
     const LANGUAGES = [
       {
         id: 'zh-CN',
@@ -308,8 +306,6 @@
     let finalTranscript = '';
     let interimTranscript = '';
     let attemptCounter = 0;
-    let lastMatchFlags = null;
-    let lastSpokenText = '';
 
     const langBar = document.getElementById('langBar');
     const sampleBtns = document.getElementById('sampleBtns');
@@ -361,7 +357,7 @@
         recBadgeText.className = 'text-[11px] font-bold text-emerald-600 shrink-0';
       } else if (type === 'processing') {
         statusDot.className += 'bg-amber-500 animate-bounce';
-        recBadgeText.textContent = '重啟通道';
+        recBadgeText.textContent = '處理中';
         recBadgeText.className = 'text-[11px] font-bold text-amber-600 shrink-0';
       } else if (type === 'error') {
         statusDot.className += 'bg-rose-500';
@@ -410,18 +406,16 @@
     }
 
     window.selectLanguage = function(id) {
-      sessionStorage.removeItem(STORAGE_KEY);
+      forceReleaseRecognition();
       currentLang = LANGUAGES.find(l => l.id === id) || LANGUAGES[0];
       renderLanguages();
       inputText.value = currentLang.samples[0];
       autoResizeInput();
-      practiceSection.classList.add('hidden');
-      roundBadge.classList.add('hidden');
       setStatus(`已切換至 ${currentLang.label} (${currentLang.code})`, 'idle');
     };
 
     window.useSample = function(idx) {
-      sessionStorage.removeItem(STORAGE_KEY);
+      forceReleaseRecognition();
       inputText.value = currentLang.samples[idx];
       autoResizeInput();
       confirmText();
@@ -457,15 +451,6 @@
       } else {
         targetCard.className = 'bg-white border border-slate-200 rounded-2xl p-4 shadow-sm transition-all duration-300';
         perfectBanner.classList.add('hidden');
-        if (matchFlags) {
-          const correctCount = matchFlags.filter(Boolean).length;
-          const acc = Math.round((correctCount / tokens.length) * 100);
-          accuracyBadge.className = 'text-xs font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300';
-          accuracyBadge.textContent = `準確率 ${acc}%`;
-          accuracyBadge.classList.remove('hidden');
-        } else {
-          accuracyBadge.classList.add('hidden');
-        }
       }
 
       targetDisplay.innerHTML = tokens.map((token, idx) => {
@@ -495,12 +480,10 @@
     }
 
     btnClear.addEventListener('click', () => {
-      sessionStorage.removeItem(STORAGE_KEY);
+      forceReleaseRecognition();
       inputText.value = '';
       autoResizeInput();
       confirmedText = '';
-      lastMatchFlags = null;
-      lastSpokenText = '';
       practiceSection.classList.add('hidden');
       roundBadge.classList.add('hidden');
       attemptCounter = 0;
@@ -509,6 +492,7 @@
     });
 
     function confirmText() {
+      forceReleaseRecognition();
       const raw = inputText.value.trim();
       if (!raw) {
         setStatus('請先輸入要練習的文字！', 'error');
@@ -517,8 +501,6 @@
       }
       confirmedText = raw;
       attemptCounter = 0;
-      lastMatchFlags = null;
-      lastSpokenText = '';
       roundBadge.classList.add('hidden');
       btnRetry.classList.add('hidden');
       accuracyBadge.classList.add('hidden');
@@ -533,6 +515,7 @@
 
     btnSpeakRef.addEventListener('click', () => {
       if (!confirmedText) return;
+      forceReleaseRecognition();
       if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(confirmedText);
@@ -543,6 +526,20 @@
       setStatus(`正在朗讀標準發音 (${currentLang.code})...`, 'idle');
     });
 
+    function forceReleaseRecognition() {
+      isRecording = false;
+      if (recognition) {
+        const oldRec = recognition;
+        recognition = null;
+        oldRec.onstart = null;
+        oldRec.onresult = null;
+        oldRec.onerror = null;
+        oldRec.onend = null;
+        try { oldRec.abort(); } catch (e) {}
+      }
+      resetRecordButtonUI();
+    }
+
     function resetRecordButtonUI() {
       recordPing.classList.add('hidden');
       recordIcon.textContent = '🎤';
@@ -551,7 +548,8 @@
       liveIndicator.className = 'w-2 h-2 rounded-full bg-slate-400';
     }
 
-    function startSpeechEngine() {
+    // 必須在使用者點擊當下直接同步呼叫 rec.start()，確保 iOS Safari 手勢授權有效
+    function startSpeechDirect() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
         setStatus('此瀏覽器不支援語音辨識，請改用 iPhone Safari', 'error');
@@ -559,7 +557,18 @@
       }
 
       if (window.speechSynthesis) {
-        window.speechSynthesis.cancel();
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+
+      // 先清除舊實例，但不使用 setTimeout 延遲，避免脫離使用者點擊手勢
+      if (recognition) {
+        const oldRec = recognition;
+        recognition = null;
+        oldRec.onstart = null;
+        oldRec.onresult = null;
+        oldRec.onerror = null;
+        oldRec.onend = null;
+        try { oldRec.abort(); } catch (e) {}
       }
 
       finalTranscript = '';
@@ -573,6 +582,7 @@
       rec.maxAlternatives = 1;
 
       rec.onstart = () => {
+        if (recognition !== rec) return;
         isRecording = true;
         attemptCounter += 1;
         attemptCount.textContent = attemptCounter;
@@ -590,6 +600,7 @@
       };
 
       rec.onresult = (event) => {
+        if (recognition !== rec) return;
         let interim = '';
         let finalStr = '';
         for (let i = event.resultIndex; i < event.results.length; ++i) {
@@ -612,9 +623,10 @@
       };
 
       rec.onerror = (event) => {
+        if (recognition !== rec) return;
         const errCode = event.error || 'unknown';
         if (errCode === 'aborted') {
-          setStatus('錄音通道已中斷，請按「再錄音」重新開啟', 'idle');
+          setStatus('iOS 語音通道已中斷，請再按一次「再錄音」或「開始錄音」', 'idle');
           return;
         }
         const errorMap = {
@@ -628,17 +640,17 @@
       };
 
       rec.onend = () => {
+        if (recognition !== rec) return;
         isRecording = false;
-        resetRecordButtonUI();
         recognition = null;
+        resetRecordButtonUI();
 
         const spoken = (finalTranscript || interimTranscript).trim();
         if (spoken) {
-          lastSpokenText = spoken;
           liveSpeechBox.innerHTML = `<span class="text-emerald-600">${escapeHtml(spoken)}</span>`;
           evaluatePronunciation(spoken);
         } else {
-          liveSpeechBox.innerHTML = '<span class="text-rose-600 text-sm">未收到語音文字，請點擊下方「再錄音」開啟全新錄音通道再試一次。</span>';
+          liveSpeechBox.innerHTML = '<span class="text-rose-600 text-sm">未收到語音文字，請確認 iOS「啟用聽寫」已開啟後按「再錄音」重試。</span>';
           btnRetry.classList.remove('hidden');
         }
       };
@@ -647,6 +659,7 @@
         rec.start();
       } catch (err) {
         isRecording = false;
+        recognition = null;
         resetRecordButtonUI();
         setStatus('啟動錄音失敗，請再按一次「開始錄音」', 'error');
         btnRetry.classList.remove('hidden');
@@ -662,22 +675,6 @@
       }
     }
 
-    // 針對 iOS Safari 再錄音卡死：儲存狀態並重新載入頁面，取得全新乾淨的 SpeechRecognition 實例並自動開始錄音
-    function retryWithFreshChannel() {
-      if (!confirmedText) confirmText();
-      const payload = {
-        langId: currentLang.id,
-        confirmedText: confirmedText,
-        attemptCounter: attemptCounter,
-        lastMatchFlags: lastMatchFlags,
-        lastSpokenText: lastSpokenText,
-        autoStartRecording: true
-      };
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      setStatus('正在為 iOS 開啟全新麥克風通道...', 'processing');
-      location.reload();
-    }
-
     btnRecord.addEventListener('click', () => {
       if (!confirmedText) {
         confirmText();
@@ -686,11 +683,15 @@
       if (isRecording) {
         stopRecordingSafely();
       } else {
-        startSpeechEngine();
+        startSpeechDirect();
       }
     });
 
-    btnRetry.addEventListener('click', retryWithFreshChannel);
+    btnRetry.addEventListener('click', () => {
+      if (!confirmedText) confirmText();
+      // 保留上一輪目標欄的紅字/準確率提示，直接啟動新錄音
+      startSpeechDirect();
+    });
 
     function evaluatePronunciation(spokenText) {
       const targetTokens = tokenize(confirmedText);
@@ -729,7 +730,6 @@
         }
       }
 
-      lastMatchFlags = matchFlags;
       const correctCount = matchFlags.filter(Boolean).length;
       const accuracy = Math.round((correctCount / m) * 100);
 
@@ -739,6 +739,9 @@
       if (accuracy === 100) {
         setStatus('🎉 100% 發音完全正確！全部文字已轉為亮黃色', 'success');
       } else {
+        accuracyBadge.className = 'text-xs font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300';
+        accuracyBadge.textContent = `準確率 ${accuracy}%`;
+        accuracyBadge.classList.remove('hidden');
         setStatus(`發現 ${m - correctCount} 處發音錯誤（紅色標示），請按「再錄音」繼續練習`, 'error');
       }
     }
@@ -753,7 +756,6 @@
       attemptCounter += 1;
       attemptCount.textContent = attemptCounter;
       roundBadge.classList.remove('hidden');
-      lastSpokenText = simulated;
       liveSpeechBox.innerHTML = `<span class="text-emerald-600">${escapeHtml(simulated)}</span>`;
       evaluatePronunciation(simulated);
     });
@@ -763,58 +765,13 @@
       attemptCounter += 1;
       attemptCount.textContent = attemptCounter;
       roundBadge.classList.remove('hidden');
-      lastSpokenText = confirmedText;
       liveSpeechBox.innerHTML = `<span class="text-emerald-600">${escapeHtml(confirmedText)}</span>`;
       evaluatePronunciation(confirmedText);
     });
 
-    // 頁面初始化與還原「再錄音」狀態
-    function initApp() {
-      const savedRaw = sessionStorage.getItem(STORAGE_KEY);
-      if (savedRaw) {
-        sessionStorage.removeItem(STORAGE_KEY);
-        try {
-          const saved = JSON.parse(savedRaw);
-          if (saved && saved.confirmedText) {
-            currentLang = LANGUAGES.find(l => l.id === saved.langId) || LANGUAGES[2];
-            renderLanguages();
-            inputText.value = saved.confirmedText;
-            autoResizeInput();
-            confirmedText = saved.confirmedText;
-            attemptCounter = saved.attemptCounter || 0;
-            lastMatchFlags = saved.lastMatchFlags || null;
-            lastSpokenText = saved.lastSpokenText || '';
-
-            practiceSection.classList.remove('hidden');
-            if (attemptCounter > 0) {
-              attemptCount.textContent = attemptCounter;
-              roundBadge.classList.remove('hidden');
-            }
-
-            const tokens = tokenize(confirmedText);
-            renderTargetTokens(tokens, lastMatchFlags);
-
-            if (lastSpokenText) {
-              liveSpeechBox.innerHTML = `<span class="text-emerald-600">${escapeHtml(lastSpokenText)}</span>`;
-            }
-
-            if (saved.autoStartRecording) {
-              // 延遲 200ms 讓 Safari 完成重載並準備好麥克風權限後自動啟動新辨識通道
-              setTimeout(() => {
-                startSpeechEngine();
-              }, 200);
-              return;
-            }
-          }
-        } catch (e) {}
-      }
-
-      renderLanguages();
-      inputText.value = currentLang.samples[0];
-      autoResizeInput();
-    }
-
-    initApp();
+    renderLanguages();
+    inputText.value = currentLang.samples[0];
+    autoResizeInput();
   </script>
 </body>
 </html>
