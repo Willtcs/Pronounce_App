@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>多語發音對比練習 (淺色明亮版)</title>
+  <title>多語發音對比練習 (iOS 再錄音修復版)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
@@ -40,7 +40,6 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    /* 輸入欄自動伸展設定：最低約 2 行，超過 150px 改為內部捲動 */
     #inputText {
       min-height: 60px;
       max-height: 150px;
@@ -63,7 +62,6 @@
         text-shadow: 0 1px 3px rgba(161, 98, 7, 0.5), 0 0 18px rgba(234, 179, 8, 0.75);
       }
     }
-    /* 淺色背景專用高對比亮黃色文字 */
     .perfect-yellow-text {
       color: #EAB308 !important;
       -webkit-text-stroke: 0.4px #A16207;
@@ -84,7 +82,7 @@
       <div>
         <h1 class="text-lg font-black tracking-tight text-slate-900 flex items-center gap-2">
           <span>🎙️ 發音對比教練</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">iOS Safari 優化</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">iOS 再錄音修復</span>
         </h1>
         <p class="text-xs text-slate-500 mt-0.5">輸入文字 → 綠色即時語音 → 紅字糾音 → 100% 亮黃通關</p>
       </div>
@@ -94,17 +92,14 @@
     </header>
 
     <!-- 7 種語言與口音切換列 -->
-    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2.5" id="langBar">
-      <!-- 由 JS 動態生成 -->
-    </div>
+    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2.5" id="langBar"></div>
 
-    <!-- iOS 麥克風訊號與辨識引擎即時監控列（淺色高對比版） -->
+    <!-- iOS 麥克風訊號與辨識引擎即時監控列 -->
     <div class="mb-3 px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-2 min-w-0">
         <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
         <span id="engineStatus" class="text-slate-700 truncate font-medium">引擎就緒：請確認文字後按錄音</span>
       </div>
-      <!-- 即時麥克風收音音量條 -->
       <div class="flex items-center gap-1.5 shrink-0">
         <span class="text-[10px] font-bold text-slate-500">收音</span>
         <div class="w-16 h-2 bg-slate-200 rounded-full overflow-hidden p-0.5">
@@ -120,9 +115,7 @@
           <span class="text-xs font-bold text-slate-600">步驟 1：輸入或選擇練習句子</span>
           <span id="charCounter" class="text-[11px] font-mono text-slate-400">0 字</span>
         </div>
-        <div class="flex gap-1" id="sampleBtns">
-          <!-- 快速範例按鈕 -->
-        </div>
+        <div class="flex gap-1" id="sampleBtns"></div>
       </div>
 
       <textarea
@@ -132,7 +125,6 @@
         class="w-full bg-slate-50 text-slate-900 text-base font-medium rounded-xl p-3 border border-slate-300 focus:border-sky-500 focus:bg-white resize-none leading-relaxed placeholder:text-slate-400"
       ></textarea>
 
-      <!-- 左邊清除、右邊確認 -->
       <div class="grid grid-cols-2 gap-2.5 mt-2.5">
         <button
           id="btnClear"
@@ -151,9 +143,8 @@
       </div>
     </section>
 
-    <!-- 2. 確認後顯示的練習區（目標文字欄 + 綠色即時語音欄 + 錯誤紅字/全黃色結果） -->
+    <!-- 2. 確認後顯示的練習區 -->
     <section id="practiceSection" class="hidden flex-1 flex flex-col mt-3.5 gap-3">
-      <!-- 目標文字對比區 -->
       <div id="targetCard" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm transition-all duration-300">
         <div class="flex items-center justify-between mb-2.5">
           <div class="flex items-center gap-2">
@@ -169,12 +160,8 @@
           </button>
         </div>
 
-        <!-- 顯示字詞對比（預設深灰黑 -> 有錯顯示紅色與拼音 -> 100%正確全部亮黃色） -->
-        <div id="targetDisplay" class="min-h-[68px] max-h-[220px] overflow-y-auto flex flex-wrap items-end gap-x-2 gap-y-3 text-xl font-bold leading-snug py-1">
-          <!-- 動態渲染字詞與拼音 -->
-        </div>
+        <div id="targetDisplay" class="min-h-[68px] max-h-[220px] overflow-y-auto flex flex-wrap items-end gap-x-2 gap-y-3 text-xl font-bold leading-snug py-1"></div>
 
-        <!-- 100% 通關提示橫幅 -->
         <div id="perfectBanner" class="hidden mt-3 p-2.5 rounded-xl bg-yellow-50 border border-yellow-300 text-yellow-800 text-xs font-bold flex items-center justify-between">
           <span>🎉 100% 發音完全正確！所有文字已轉為亮黃色</span>
           <span class="text-base">🏆</span>
@@ -200,7 +187,6 @@
 
       <!-- 錄音與循環控制按鈕區 -->
       <div class="mt-auto pt-2 flex flex-col gap-2.5">
-        <!-- 主錄音 / 停止按鈕 -->
         <button
           id="btnRecord"
           type="button"
@@ -211,7 +197,6 @@
           <span id="recordLabel">開始錄音</span>
         </button>
 
-        <!-- 再錄音循環按鈕（完成第一次錄音後顯示） -->
         <button
           id="btnRetry"
           type="button"
@@ -233,7 +218,6 @@
   </div>
 
   <script>
-    // 1. 7 種語言與口音設定及內建發音音標/拼音字典
     const LANGUAGES = [
       {
         id: 'zh-CN',
@@ -320,22 +304,22 @@
       }
     ];
 
-    // 狀態管理
     let currentLang = LANGUAGES[2];
     let confirmedText = '';
     let isRecording = false;
+    let isStartingSession = false;
     let recognition = null;
     let finalTranscript = '';
     let interimTranscript = '';
     let attemptCounter = 0;
+    let lastErrorCode = '';
+    let restartTimer = null;
 
-    // 麥克風音量條相關 (Web Audio API)
     let audioCtx = null;
     let micStream = null;
     let analyser = null;
     let micAnimId = null;
 
-    // DOM 元素
     const langBar = document.getElementById('langBar');
     const sampleBtns = document.getElementById('sampleBtns');
     const inputText = document.getElementById('inputText');
@@ -362,7 +346,6 @@
     const engineStatus = document.getElementById('engineStatus');
     const micLevelBar = document.getElementById('micLevelBar');
 
-    // 輸入框自動伸展（上限 150px，超過後內部捲動）並更新字數
     function autoResizeInput() {
       const len = inputText.value.length;
       charCounter.textContent = `${len} 字`;
@@ -378,7 +361,6 @@
 
     inputText.addEventListener('input', autoResizeInput);
 
-    // 更新狀態監控列
     function setStatus(text, type = 'idle') {
       engineStatus.textContent = text;
       statusDot.className = 'w-2.5 h-2.5 rounded-full shrink-0 ';
@@ -389,7 +371,6 @@
       else statusDot.className += 'bg-slate-400';
     }
 
-    // 渲染語言切換膠囊與範例按鈕
     function renderLanguages() {
       langBar.innerHTML = LANGUAGES.map(lang => {
         const active = lang.id === currentLang.id;
@@ -422,7 +403,7 @@
     }
 
     window.selectLanguage = function(id) {
-      if (isRecording) stopRecordingSafely();
+      cleanupSession();
       currentLang = LANGUAGES.find(l => l.id === id) || LANGUAGES[0];
       renderLanguages();
       inputText.value = currentLang.samples[0];
@@ -431,13 +412,12 @@
     };
 
     window.useSample = function(idx) {
-      if (isRecording) stopRecordingSafely();
+      cleanupSession();
       inputText.value = currentLang.samples[idx];
       autoResizeInput();
       confirmText();
     };
 
-    // 分詞工具：CJK 按字元拆解（過濾標點），西文按單字拆解
     function tokenize(text) {
       const cleaned = text.replace(/[.,!?;:"'()，。！？；：「」（）、]/g, ' ').trim();
       if (!cleaned) return [];
@@ -448,22 +428,14 @@
       }
     }
 
-    // 取得錯誤字詞的拼音 / 音標 / 拼寫提示
     function getPhoneticHint(token) {
       const key = token.toLowerCase();
-      if (currentLang.dict && currentLang.dict[key]) {
-        return currentLang.dict[key];
-      }
-      if (currentLang.dict && currentLang.dict[token]) {
-        return currentLang.dict[token];
-      }
-      if (currentLang.type === 'word') {
-        return `[${token.toLowerCase().split('').join('·')}]`;
-      }
+      if (currentLang.dict && currentLang.dict[key]) return currentLang.dict[key];
+      if (currentLang.dict && currentLang.dict[token]) return currentLang.dict[token];
+      if (currentLang.type === 'word') return `[${token.toLowerCase().split('').join('·')}]`;
       return '發音有誤';
     }
 
-    // 渲染目標文字欄（狀態：initial | evaluated | perfect）
     function renderTargetTokens(tokens, matchFlags = null) {
       const allCorrect = matchFlags && matchFlags.length > 0 && matchFlags.every(Boolean);
 
@@ -479,19 +451,15 @@
       }
 
       targetDisplay.innerHTML = tokens.map((token, idx) => {
-        // 尚未錄音對比：深灰黑字
         if (!matchFlags) {
           return `<span class="text-slate-900 px-1 py-0.5">${escapeHtml(token)}</span>`;
         }
-        // 100% 全部正確：全部文字以亮黃色顯示
         if (allCorrect) {
           return `<span class="perfect-yellow-text px-1 py-0.5">${escapeHtml(token)}</span>`;
         }
-        // 單字正確：深翠綠色
         if (matchFlags[idx]) {
           return `<span class="text-emerald-600 px-1 py-0.5">${escapeHtml(token)}</span>`;
         }
-        // 發音錯誤：紅色顯示字詞並在上方標註紅色拼音或音標字母
         const hint = getPhoneticHint(token);
         return `
           <span class="inline-flex flex-col items-center bg-rose-50 border border-rose-200 rounded-lg px-2 py-1">
@@ -508,9 +476,8 @@
       }[m]));
     }
 
-    // 步驟 1：清除與確認
     btnClear.addEventListener('click', () => {
-      if (isRecording) stopRecordingSafely();
+      cleanupSession();
       inputText.value = '';
       autoResizeInput();
       confirmedText = '';
@@ -522,7 +489,7 @@
     });
 
     function confirmText() {
-      if (isRecording) stopRecordingSafely();
+      cleanupSession();
       const raw = inputText.value.trim();
       if (!raw) {
         setStatus('請先輸入要練習的文字！', 'error');
@@ -535,9 +502,7 @@
       btnRetry.classList.add('hidden');
       accuracyBadge.classList.add('hidden');
 
-      const tokens = tokenize(confirmedText);
-      renderTargetTokens(tokens, null);
-
+      renderTargetTokens(tokenize(confirmedText), null);
       liveSpeechBox.innerHTML = '<span class="text-slate-400 font-normal text-sm">按下下方「開始錄音」後，說出的文字會即時以綠色顯示於此...</span>';
       practiceSection.classList.remove('hidden');
       setStatus('文字已確認，請按「開始錄音」', 'idle');
@@ -545,10 +510,9 @@
 
     btnConfirm.addEventListener('click', confirmText);
 
-    // 聽標準發音 (TTS)
     btnSpeakRef.addEventListener('click', () => {
       if (!confirmedText) return;
-      if (isRecording) stopRecordingSafely();
+      cleanupSession();
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(confirmedText);
       utter.lang = currentLang.code;
@@ -557,7 +521,6 @@
       setStatus(`正在朗讀標準發音 (${currentLang.code})...`, 'idle');
     });
 
-    // 即時音量視覺化
     async function startMicMeter() {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
@@ -587,7 +550,10 @@
     }
 
     function stopMicMeter() {
-      if (micAnimId) cancelAnimationFrame(micAnimId);
+      if (micAnimId) {
+        cancelAnimationFrame(micAnimId);
+        micAnimId = null;
+      }
       micLevelBar.style.width = '0%';
       if (micStream) {
         micStream.getTracks().forEach(t => t.stop());
@@ -599,28 +565,84 @@
       }
     }
 
-    // 初始化並啟動語音辨識（專為 iOS Safari 優化）
-    function startRecording() {
+    // 完整銷毀舊的辨識實例，避免 iOS Safari 連續啟動觸發 aborted
+    function cleanupSession() {
+      if (restartTimer) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
+      isStartingSession = false;
+      isRecording = false;
+      stopMicMeter();
+      if (recognition) {
+        recognition.onstart = null;
+        recognition.onresult = null;
+        recognition.onerror = null;
+        recognition.onend = null;
+        try {
+          recognition.abort();
+        } catch (e) {}
+        recognition = null;
+      }
+      resetRecordButtonUI();
+    }
+
+    function resetRecordButtonUI() {
+      recordPing.classList.add('hidden');
+      recordIcon.textContent = '🎤';
+      recordLabel.textContent = '開始錄音';
+      btnRecord.className = 'relative w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-black text-base shadow-md shadow-emerald-600/25 transition flex items-center justify-center gap-2.5';
+      liveIndicator.className = 'w-2 h-2 rounded-full bg-slate-400';
+    }
+
+    // 啟動全新一輪語音辨識（支援首次錄音與「再錄音」安全重啟）
+    function triggerStartSession(isRetry = false) {
+      if (isStartingSession) return;
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
         setStatus('此瀏覽器不支援語音辨識，請改用 iPhone Safari 或 Chrome', 'error');
         return;
       }
 
+      isStartingSession = true;
+      lastErrorCode = '';
       if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
       }
 
+      // 先確保舊實例已完全釋放，iOS 再錄音延遲 260ms 再建立新實例
+      const hadOld = Boolean(recognition);
+      if (recognition) {
+        recognition.onstart = null;
+        recognition.onresult = null;
+        recognition.onerror = null;
+        recognition.onend = null;
+        try { recognition.abort(); } catch (e) {}
+        recognition = null;
+      }
+      stopMicMeter();
+
+      const delay = hadOld || isRetry ? 260 : 0;
+      restartTimer = setTimeout(() => {
+        restartTimer = null;
+        createAndStartRecognition();
+      }, delay);
+    }
+
+    function createAndStartRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       finalTranscript = '';
       interimTranscript = '';
 
-      recognition = new SpeechRecognition();
-      recognition.lang = currentLang.code;
-      recognition.continuous = false;
-      recognition.interimResults = true;
-      recognition.maxAlternatives = 1;
+      const rec = new SpeechRecognition();
+      recognition = rec;
+      rec.lang = currentLang.code;
+      rec.continuous = false;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
 
-      recognition.onstart = () => {
+      rec.onstart = () => {
+        isStartingSession = false;
         isRecording = true;
         attemptCounter += 1;
         attemptCount.textContent = attemptCounter;
@@ -638,7 +660,7 @@
         startMicMeter();
       };
 
-      recognition.onresult = (event) => {
+      rec.onresult = (event) => {
         let interim = '';
         let finalStr = '';
         for (let i = event.resultIndex; i < event.results.length; ++i) {
@@ -660,8 +682,16 @@
         }
       };
 
-      recognition.onerror = (event) => {
-        console.error('Speech error:', event.error);
+      rec.onerror = (event) => {
+        lastErrorCode = event.error || 'unknown';
+        console.warn('Speech error:', lastErrorCode);
+
+        // aborted 通常是 iOS 切換或結束 session 時的狀態中斷，不直接覆蓋原有正確率
+        if (lastErrorCode === 'aborted') {
+          setStatus('前一次錄音已中斷，請再按一次「開始錄音」或「再錄音」', 'idle');
+          return;
+        }
+
         const errorMap = {
           'no-speech': '未偵測到語音（no-speech），請靠近麥克風再試一次',
           'audio-capture': '無法擷取麥克風音訊（audio-capture），請確認未被其他 App 佔用',
@@ -669,37 +699,45 @@
           'service-not-allowed': '系統語音聽寫未開啟（service-not-allowed），請至 iOS 設定 > 鍵盤開啟「啟用聽寫」',
           'network': '網路連線異常，無法連接語音辨識伺服器'
         };
-        setStatus(errorMap[event.error] || `辨識錯誤：${event.error}`, 'error');
+        setStatus(errorMap[lastErrorCode] || `辨識錯誤：${lastErrorCode}`, 'error');
       };
 
-      recognition.onend = () => {
+      rec.onend = () => {
+        isStartingSession = false;
         isRecording = false;
         stopMicMeter();
-
-        recordPing.classList.add('hidden');
-        recordIcon.textContent = '🎤';
-        recordLabel.textContent = '開始錄音';
-        btnRecord.className = 'relative w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-black text-base shadow-md shadow-emerald-600/25 transition flex items-center justify-center gap-2.5';
-        liveIndicator.className = 'w-2 h-2 rounded-full bg-slate-400';
+        resetRecordButtonUI();
+        recognition = null;
 
         const spoken = (finalTranscript || interimTranscript).trim();
         if (spoken) {
           liveSpeechBox.innerHTML = `<span class="text-emerald-600">${escapeHtml(spoken)}</span>`;
           evaluatePronunciation(spoken);
-        } else {
+        } else if (lastErrorCode !== 'aborted') {
           liveSpeechBox.innerHTML = '<span class="text-rose-600 text-sm">未收到任何語音文字，請確認已開啟 iOS「啟用聽寫」並點擊「再錄音」重試。</span>';
+          btnRetry.classList.remove('hidden');
+        } else {
           btnRetry.classList.remove('hidden');
         }
       };
 
       try {
-        recognition.start();
+        rec.start();
       } catch (err) {
-        setStatus('啟動錄音失敗，請重新整理頁面再試', 'error');
+        isStartingSession = false;
+        isRecording = false;
+        resetRecordButtonUI();
+        setStatus('啟動錄音失敗，請再按一次「開始錄音」', 'error');
+        btnRetry.classList.remove('hidden');
       }
     }
 
     function stopRecordingSafely() {
+      if (restartTimer) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
+      isStartingSession = false;
       if (recognition && isRecording) {
         setStatus('正在結算最後一段語音辨識...', 'processing');
         try {
@@ -716,15 +754,15 @@
       if (isRecording) {
         stopRecordingSafely();
       } else {
-        startRecording();
+        triggerStartSession(false);
       }
     });
 
     btnRetry.addEventListener('click', () => {
-      startRecording();
+      if (!confirmedText) confirmText();
+      triggerStartSession(true);
     });
 
-    // LCS 最長公共子序列比對
     function evaluatePronunciation(spokenText) {
       const targetTokens = tokenize(confirmedText);
       const spokenTokens = tokenize(spokenText);
@@ -778,7 +816,6 @@
       }
     }
 
-    // 底部無麥克風模擬測試工具
     document.getElementById('btnSimError').addEventListener('click', () => {
       if (!confirmedText) confirmText();
       const tokens = tokenize(confirmedText);
@@ -802,7 +839,6 @@
       evaluatePronunciation(confirmedText);
     });
 
-    // 頁面初始化
     renderLanguages();
     inputText.value = currentLang.samples[0];
     autoResizeInput();
